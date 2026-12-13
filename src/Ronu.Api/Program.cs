@@ -54,8 +54,11 @@ builder.Services.AddOpenApi();
 
 // Registra o ApplicationDbContext usando PostgreSQL (via Npgsql) como provedor,
 // lendo a string de conexão da configuração (appsettings/variáveis de ambiente).
+// Erro passageiro do banco (manutenção do Azure, conexão que caiu) ganha novas tentativas antes de virar 500, menos
+// dentro das transações abertas à mão, que seguem como antes (ver EstrategiaRetryForaDeTransacao).
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"),
+    npgsql => npgsql.ExecutionStrategy(dependencias => new EstrategiaRetryForaDeTransacao(dependencias))));
 
 var chaveJwt = builder.Configuration["Jwt:ChaveSecreta"]!;
 
